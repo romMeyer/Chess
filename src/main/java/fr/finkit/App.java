@@ -11,7 +11,7 @@ public class App extends Application {
     @Override
     public void start(Stage stage){
         Board board = new Board();
-        var view = new BoardView(board, 80); // 80px par case (ajuste)
+        var view = new BoardView(board, 110); // 80px par case (ajuste)
 
         Scene scene = new Scene(view.getRoot());
         stage.setTitle("Chess");

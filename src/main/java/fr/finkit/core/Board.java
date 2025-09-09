@@ -19,26 +19,22 @@ public class Board {
         List<Position> moves = piece.getLegalMoves(this, pos);
         List<Position> legalMoves = new ArrayList<>();
 
-        if (isCheck() == playerTurn){
-            for (Position move : moves) {
-                Piece captured = getPiece(move);
+        for (Position move : moves) {
+            Piece captured = getPiece(move);
 
-                setPiece(move, piece);
-                setPiece(pos, null);
+            setPiece(move, piece);
+            setPiece(pos, null);
 
-                boolean safe = (isCheck() != playerTurn);
+            boolean safe = (isCheck() != playerTurn);
 
-                setPiece(pos, piece);
-                setPiece(move, captured);
+            setPiece(pos, piece);
+            setPiece(move, captured);
 
-                if(safe){
-                    legalMoves.add(move);
-                }
+            if(safe){
+                legalMoves.add(move);
             }
-            return legalMoves;
         }
-
-        return moves;
+        return legalMoves;
     }
 
     public boolean move(Position piecePos, Position pos) {
