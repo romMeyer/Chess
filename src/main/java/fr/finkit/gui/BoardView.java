@@ -23,6 +23,7 @@ public class BoardView {
     private final GridPane grid = new GridPane();
     private final Board board;
     private final int tileSize;
+    private final boolean useAI;
 
     private Position selected; // case sélectionnée
     private final HashSet<Position> legalHighlights = new HashSet<>();
@@ -30,8 +31,9 @@ public class BoardView {
     // cache images (pieceName -> Image)
     private final Map<String, Image> imageCache = new HashMap<>();
 
-    public BoardView(Board board, int tileSize) {
+    public BoardView(Board board, int tileSize, Boolean useAI) {
         this.board = board;
+        this.useAI = useAI;
         this.tileSize = tileSize;
 
         grid.setAlignment(Pos.CENTER);
@@ -70,14 +72,26 @@ public class BoardView {
 
     private void onSquareClick(int r, int c) {
         Position clicked = new Position(r, c);
-        Piece p = board.getPiece(new Position(r, c));
+        Piece p = board.getPiece(clicked);
 
         // Si une pièce est déjà sélectionnée et (r,c) est un coup légal → on joue
         if (selected != null) {
             if (legalHighlights.contains(clicked)) {
-                if (board.move(selected, clicked)) { // utilise ta méthode move(Position, Position)
+                if (board.move(selected, clicked)) {
                     clearSelection();
                     render();
+
+                    // --- AJOUT IA ---
+                    if (useAI && board.getPlayerTurn() == PieceColor.BLACK) {
+                        // Petit délai pour l’effet "réfléchit"
+                        javafx.animation.PauseTransition pause = new javafx.animation.PauseTransition(javafx.util.Duration.millis(500));
+                        pause.setOnFinished(e -> {
+                            if (board.moveAI()) {
+                                render();
+                            }
+                        });
+                        pause.play();
+                    }
                     return;
                 }
             }
@@ -85,9 +99,9 @@ public class BoardView {
 
         // Sinon on (re)sélectionne si une pièce amicale est présente
         if (p != null) {
-            if(board.getPlayerTurn() != p.getColor()) return;
+            if (board.getPlayerTurn() != p.getColor()) return;
             selected = clicked;
-            var list = board.getLegalMovesForPiece(selected); // ← ta méthode
+            var list = board.getLegalMovesForPiece(selected);
             legalHighlights.clear();
             if (list != null) legalHighlights.addAll(list);
         } else {

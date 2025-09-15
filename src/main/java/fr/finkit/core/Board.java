@@ -1,16 +1,20 @@
 package fr.finkit.core;
 
+import ai.djl.ModelException;
 import fr.finkit.Piece.*;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
 public class Board {
+    ChessAiService chessAiService;
     Piece[][] terrain;
     PieceColor playerTurn = PieceColor.WHITE;
 
-    public Board() {
+    public Board() throws ModelException, IOException {
         this.terrain = new Piece[8][8];
+        this.chessAiService = new ChessAiService();
         initTerrain();
     }
 
@@ -37,18 +41,28 @@ public class Board {
         return legalMoves;
     }
 
-    public boolean move(Position piecePos, Position pos) {
-        Piece piece = getPiece(piecePos);
+    public boolean move(Position from, Position to) {
+        Piece piece = getPiece(from);
         if (piece == null || piece.getColor() != playerTurn) return false;
-        if (getLegalMovesForPiece(piecePos).contains(pos)){
+        if (getLegalMovesForPiece(from).contains(to)){
 
-            checkEnPassant(piecePos, pos, piece);
-            checkCastling(piecePos, pos, piece);
-            setPiece(pos, piece);
-            setPiece(piecePos, null);
+            checkEnPassant(from, to, piece);
+            checkCastling(from, to, piece);
+            setPiece(to, piece);
+            setPiece(from, null);
+            checkPromote(to, piece);
             piece.setMoved(true);
             playerTurn = (playerTurn == PieceColor.WHITE) ? PieceColor.BLACK : PieceColor.WHITE;
 
+            return true;
+        }
+        return false;
+    }
+
+    public boolean moveAI(){
+        Position[] aiMove = chessAiService.suggestMove(this);
+        if (aiMove != null) {
+            move(aiMove[0], aiMove[1]);
             return true;
         }
         return false;
@@ -90,7 +104,15 @@ public class Board {
         }
     }
 
-    private void initTerrain() {
+    private void checkPromote(Position pos, Piece piece) {
+        if (!(piece instanceof Pawn)) return;
+
+        if (piece.getColor() == PieceColor.BLACK && pos.x() == 7) setPiece(pos, new Queen(piece.getColor()));
+        if (piece.getColor() == PieceColor.WHITE && pos.x() == 0) setPiece(pos, new Queen(piece.getColor()));
+    }
+
+
+        private void initTerrain() {
         terrain[0][0] = new Rook(PieceColor.BLACK);
         terrain[0][1] = new Knight(PieceColor.BLACK);
         terrain[0][2] = new Bishop(PieceColor.BLACK);
@@ -153,6 +175,10 @@ public class Board {
 
     public void setPiece(Position pos, Piece piece) {
         terrain[pos.x()][pos.y()] = piece;
+    }
+
+    public Piece[][] getTerrain() {
+        return terrain;
     }
 
 }
